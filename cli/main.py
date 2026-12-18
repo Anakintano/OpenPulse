@@ -2885,6 +2885,7 @@ def _load_check_inputs(
             "nuget": "packages.lock.json",
             "uv": "uv.lock",
             "pipfile": "Pipfile.lock",
+            "pnpm": "pnpm-lock.yaml",
         }.get(lock_format, lock_format)
         if lock_deps:
             _echo(

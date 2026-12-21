@@ -46,6 +46,8 @@ What makes the evidence usable:
 
 ## Get started
 
+**New to OpenPulse?** [Check your project's dependencies in 10 minutes](docs/GETTING_STARTED.md) walks through one example check and how to read it.
+
 **For AI coding agents.** `openpulse mcp` is an [MCP](https://modelcontextprotocol.io) server, so Claude Code, Cursor, Copilot and other clients can ask before they change a dependency:
 
 ```bash
@@ -361,6 +363,7 @@ tests/              # offline tests (no network in CI)
 
 | Doc | Content |
 |---|---|
+| [`docs/GETTING_STARTED.md`](docs/GETTING_STARTED.md) | A first check in 10 minutes: install, run the example, read the result, check your own project |
 | [`docs/MCP.md`](docs/MCP.md) | OpenPulse for AI coding agents: setup per client, tools, the trust block, security model |
 | [`docs/TRUST_POLICY.md`](docs/TRUST_POLICY.md) | Trust policy, `openpulse gate`, pre-commit, bypass routes |
 | [`docs/GITHUB_ACTION.md`](docs/GITHUB_ACTION.md) | The GitHub Action: inputs, permissions, SARIF levels, workflows |

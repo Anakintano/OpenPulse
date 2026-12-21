@@ -30,11 +30,18 @@ openpulse check --lockfile data/fixtures/lockfiles/poetry.lock \
 
 The clone downloads the examples, but the check itself reads those local files; it doesn't install anything from the lockfile. `--replay` is for this recorded example. It removes the evidence freshness bound and should not be used to clear a present-day dependency. The empty `--ledger` and `--webhook` arguments turn off detection history and webhook delivery for this one-off check.
 
-When you move to your own project, use its actual lockfile, such as `package-lock.json` or `poetry.lock`, and give `--event` the evidence file for the upstream change you're investigating. Leave off `--replay` for a current check. Keep the input paths quoted if they contain spaces. One event answers one scoped question, not every question about the dependencies in the file.
-
 ## 3. Read the result before doing anything
 
-In the example, the two pinned entries are checked and the unpinned one is skipped:
+In the example, the two pinned entries are checked and the unpinned one is skipped. Among the lines printed, look for these:
+
+```text
+! skipped: `requests`: no pinned version - skipped, never range-guessed
+❓ celery==5.4.0: UNKNOWN — evaluated, no applicable evidence
+🚨 django==4.2: AFFECTED (AFFECTS_VERSION)
+1/2 dependencies affected
+```
+
+They mean:
 
 | Entry | What the report tells you |
 | --- | --- |
@@ -44,8 +51,25 @@ In the example, the two pinned entries are checked and the unpinned one is skipp
 
 A **related** finding tells you that an event and a dependency are connected in some way. It does not establish that your exact version is affected. Likewise, **unknown** doesn't mean safe. Check the cited evidence and the version it covers, especially before upgrading, blocking a build, or deciding that no change is needed. If nothing is reported, check what was scanned and skipped before drawing a conclusion. The [research status](../README.md#research-status) explains the limits of the evidence.
 
-## 4. Choose your next step
+## 4. Check your own project
 
-For a recurring check, see the [GitHub Action guide](GITHUB_ACTION.md). On pull requests, the guide recommends passing the checked-out lockfile path so the Action inspects the proposed changes rather than rediscovering the default branch. Start by reviewing the job summary so you can see what it covers.
+`check` only compares your dependencies with the evidence you give it. The example came with an event file; your project won't have one, and a bare `openpulse check --lockfile` would report every dependency as unknown. Gather evidence first with `openpulse discover`, then check against what it wrote. From your project's directory, with the virtual environment still active:
+
+```bash
+openpulse discover --lockfile poetry.lock --out openpulse-evidence
+
+args=()
+for f in openpulse-evidence/*.json; do [ -e "$f" ] && args+=(--event "$f"); done
+[ -d openpulse-evidence/bundles ] && args+=(--raw-bundle-dir openpulse-evidence/bundles)
+openpulse check --lockfile poetry.lock --ledger '' "${args[@]}"
+```
+
+Replace `poetry.lock` with your own lockfile, such as `package-lock.json`. `discover` needs internet access: it sends package names to the OSV advisory database and looks up the GitHub repositories and Docker images your dependencies name. Don't add `--replay` here; it is only for recorded examples. You can delete `openpulse-evidence` afterwards.
+
+`discover` finds security advisories and changes to those repositories and images. It does **not** look up end-of-support dates, so this check won't tell you that a release line like Django 4.2 has ended unless you also pass an event for it. For that, use the `check_dependency_file` tool in the [MCP server](MCP.md), which looks up lifecycle dates for the projects OpenPulse knows.
+
+## 5. Choose your next step
+
+For a recurring check, see the [GitHub Action guide](GITHUB_ACTION.md). By default the Action checks against four bundled curated events, so read its `events`, `trust` and `registry-changes` inputs to choose what it looks for. On pull requests, the guide recommends passing the checked-out lockfile path so the Action inspects the proposed changes rather than rediscovering the default branch. Start by reviewing the job summary so you can see what it covers.
 
 If you want an AI coding tool to ask OpenPulse for evidence while you manage dependencies, see the [MCP setup guide](MCP.md). It explains the extra install and client configuration. Keep the same habit either way: look at the sources, confirm the dependency version, and treat what the tool could not establish as unresolved.
